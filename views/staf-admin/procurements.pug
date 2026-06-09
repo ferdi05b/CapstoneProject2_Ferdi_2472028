@@ -1,0 +1,46 @@
+extends ../layouts/main-layout
+
+block content
+  .container-fluid
+    .row
+      .col-12
+        .card
+          .card-header
+            h5
+              i.bi.bi-truck
+              |  Pengadaan Disetujui
+
+          .card-body
+            if procurements.length > 0
+              .table-responsive
+                table.table.table-hover
+                  thead
+                    tr
+                      th Kode Pengadaan
+                      th Kepala Lab
+                      th Tahun
+                      th Status
+                      th Item Disetujui
+                      th Aksi
+                  tbody
+                    each procurement in procurements
+                      tr
+                        td
+                          strong= procurement.procurement_code
+                        td= procurement.nama_lengkap
+                        td= procurement.year
+                        td
+                          span.badge(
+                            class=procurement.status === 'approved' ? 'bg-success' : procurement.status === 'finalized' ? 'bg-info' : 'bg-secondary'
+                          )
+                            = procurement.status.replace(/_/g, ' ').toUpperCase()
+                        td
+                          span.badge.bg-light.text-dark= procurement.item_count
+                        td
+                          a.btn.btn-sm.btn-outline-primary(href=`/staf-admin/procurements/${procurement.id}`)
+                            i.bi.bi-eye
+                            |  Lihat Detail
+            else
+              .alert.alert-info
+                i.bi.bi-info-circle
+                |  Belum ada data pengadaan.

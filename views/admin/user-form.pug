@@ -1,0 +1,93 @@
+extends ../layouts/main-layout
+
+block content
+  .container-fluid
+    .row.justify-content-center
+      .col-md-8
+        .card
+          .card-header
+            h5
+              i.bi.bi-person-check
+              |  #{user ? 'Edit User' : 'Tambah User Baru'}
+          
+          .card-body
+            if error
+              .alert.alert-danger
+                i.bi.bi-exclamation-triangle
+                |  #{error}
+            
+            form(action=user ? `/admin/users/${user.id}/edit` : '/admin/users/add' method="POST" novalidate)
+              .row
+                .col-md-6
+                  .mb-3
+                    label.form-label Username
+                    input.form-control(
+                      type="text"
+                      name="username"
+                      value=user ? user.username : ''
+                      required
+                      placeholder="Contoh: admin"
+                    )
+                
+                .col-md-6
+                  .mb-3
+                    label.form-label Email
+                    input.form-control(
+                      type="email"
+                      name="email"
+                      value=user ? user.email : ''
+                      placeholder="email@example.com"
+                    )
+              
+              .mb-3
+                label.form-label Nama Lengkap
+                input.form-control(
+                  type="text"
+                  name="nama_lengkap"
+                  value=user ? user.nama_lengkap : ''
+                  required
+                  placeholder="Masukkan nama lengkap"
+                )
+              
+              .row
+                .col-md-6
+                  .mb-3
+                    label.form-label Password
+                    input.form-control(
+                      type="password"
+                      name="password"
+                      placeholder=user ? 'Biarkan kosong untuk tidak mengubah' : 'Masukkan password'
+                      required=!user
+                    )
+                
+                .col-md-6
+                  .mb-3
+                    label.form-label Role
+                    select.form-select(name="role" required)
+                      option(value="") -- Pilih Role --
+                      option(value="admin" selected=user && user.role === 'admin') Admin
+                      option(value="kepala_lab" selected=user && user.role === 'kepala_lab') Kepala Lab
+                      option(value="ketua_prodi" selected=user && user.role === 'ketua_prodi') Ketua Program Studi
+                      option(value="staf_admin" selected=user && user.role === 'staf_admin') Staf Administrasi
+                      option(value="staf_lab" selected=user && user.role === 'staf_lab') Staf Laboratorium
+              
+              if user
+                .mb-3
+                  .form-check
+                    input.form-check-input(
+                      type="checkbox"
+                      id="isActive"
+                      name="is_active"
+                      value="1"
+                      checked=user.is_active
+                    )
+                    label.form-check-label(for="isActive")
+                      |  User Aktif
+              
+              .mt-4
+                a.btn.btn-secondary(href="/admin/users")
+                  i.bi.bi-arrow-left
+                  |  Batal
+                button.btn.btn-primary(type="submit")
+                  i.bi.bi-save
+                  |  #{user ? 'Perbarui' : 'Tambah'} User

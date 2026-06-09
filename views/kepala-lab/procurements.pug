@@ -1,0 +1,49 @@
+extends ../layouts/main-layout
+
+block content
+  .container-fluid
+    .row
+      .col-12
+        .card
+          .card-header.d-flex.justify-content-between
+            h5
+              i.bi.bi-clipboard-check
+              |  Draf Pengadaan Saya
+            a.btn.btn-primary.btn-sm(href="/kepala-lab/procurements/create")
+              i.bi.bi-plus-circle
+              |  Buat Draf Baru
+          
+          .card-body
+            if locals.message
+              .alert.alert-success
+                i.bi.bi-check-circle
+                span  #{locals.message}
+            
+            .table-responsive
+              table.table.table-hover
+                thead
+                  tr
+                    th Kode Pengadaan
+                    th Tahun
+                    th Status
+                    th Items
+                    th Tanggal Dibuat
+                    th Aksi
+                tbody
+                  each procurement in procurements
+                    tr
+                      td
+                        strong= procurement.procurement_code
+                      td= procurement.year
+                      td
+                        span.badge(
+                          class=procurement.status === 'draft' ? 'bg-secondary' : procurement.status === 'locked' ? 'bg-warning text-dark' : procurement.status === 'approved' ? 'bg-success' : procurement.status === 'finalized' ? 'bg-info' : 'bg-danger'
+                        )
+                          = procurement.status.replace(/_/g, ' ').toUpperCase()
+                      td
+                        span.badge.bg-light.text-dark= procurement.item_count
+                      td= new Date(procurement.created_at).toLocaleDateString('id-ID')
+                      td
+                        a.btn.btn-sm.btn-outline-primary(href=`/kepala-lab/procurements/${procurement.id}`)
+                          i.bi.bi-eye
+                          |  Lihat

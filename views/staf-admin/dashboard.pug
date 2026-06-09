@@ -1,0 +1,59 @@
+extends ../layouts/main-layout
+
+block content
+  .container-fluid
+    .row
+      .col-md-4
+        .stat-card
+          .stat-icon.text-primary
+            i.bi.bi-truck
+          .stat-label Menunggu Kedatangan
+          .stat-value= stats.pending
+
+      .col-md-4
+        .stat-card
+          .stat-icon.text-success
+            i.bi.bi-check-circle
+          .stat-label Diterima Hari Ini
+          .stat-value= stats.received
+
+      .col-md-4
+        .stat-card
+          .stat-icon.text-warning
+            i.bi.bi-boxes
+          .stat-label Total Inventaris
+          .stat-value= stats.inventory
+
+    .row.mt-4
+      .col-md-6
+        .card
+          .card-header
+            h5
+              i.bi.bi-truck
+              |  Penerimaan Aset
+          .card-body
+            .list-group
+              a.list-group-item.list-group-item-action(href="/staf-admin/procurements")
+                i.bi.bi-clipboard-check
+                |  Kelola Pengadaan Disetujui
+                i.bi.bi-chevron-right.float-end
+              a.list-group-item.list-group-item-action(href="/staf-admin/inventory")
+                i.bi.bi-boxes
+                |  Kelola Inventaris
+                i.bi.bi-chevron-right.float-end
+
+      .col-md-6
+        .card
+          .card-header
+            h5
+              i.bi.bi-info-circle
+              |  Ringkasan
+          .card-body
+            p
+              strong Status Pekerjaan:
+              br
+              | Pantau pengadaan yang sudah disetujui dan catat barang yang datang.
+            p
+              strong Inventaris:
+              br
+              | Perbarui label, QR code, dan informasi aset laboratorium.

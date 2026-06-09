@@ -1,0 +1,56 @@
+extends ../layouts/main-layout
+
+block content
+  .container-fluid
+    .row
+      .col-12
+        .card
+          .card-header.d-flex.justify-content-between
+            h5
+              i.bi.bi-door-closed
+              |  Manajemen Ruangan
+            a.btn.btn-primary.btn-sm(href="/admin/rooms/add")
+              i.bi.bi-plus-circle
+              |  Tambah Ruangan
+          
+          .card-body
+            if locals.message
+              .alert.alert-success
+                i.bi.bi-check-circle
+                span  #{locals.message}
+            
+            .table-responsive
+              table.table.table-hover
+                thead
+                  tr
+                    th Kode Ruangan
+                    th Nama Ruangan
+                    th Deskripsi
+                    th Dibuat
+                    th Aksi
+                tbody
+                  each room in rooms
+                    tr
+                      td
+                        strong= room.room_code
+                      td= room.room_name
+                      td= room.description || '-'
+                      td= new Date(room.created_at).toLocaleDateString('id-ID')
+                      td
+                        a.btn.btn-sm.btn-outline-warning(href=`/admin/rooms/${room.id}/edit`)
+                          i.bi.bi-pencil
+                          |  Edit
+                        button.btn.btn-sm.btn-outline-danger(onclick=`deleteRoom(${room.id})`)
+                          i.bi.bi-trash
+                          |  Hapus
+    
+    script.
+      function deleteRoom(roomId) {
+        if (confirm('Apakah Anda yakin ingin menghapus ruangan ini?')) {
+          const form = document.createElement('form');
+          form.method = 'POST';
+          form.action = `/admin/rooms/${roomId}/delete`;
+          document.body.appendChild(form);
+          form.submit();
+        }
+      }

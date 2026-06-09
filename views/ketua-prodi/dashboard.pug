@@ -1,0 +1,68 @@
+extends ../layouts/main-layout
+
+block content
+  .container-fluid
+    .row
+      .col-md-4
+        .stat-card
+          .stat-icon.text-primary
+            i.bi.bi-file-earmark-check
+          .stat-label Total Draf
+          .stat-value= procurements.length
+      
+      .col-md-4
+        .stat-card
+          .stat-icon.text-success
+            i.bi.bi-check-circle
+          .stat-label Disetujui
+          .stat-value= procurements.filter(p => p.status === 'approved' || p.status === 'finalized').length
+      
+      .col-md-4
+        .stat-card
+          .stat-icon.text-danger
+            i.bi.bi-x-circle
+          .stat-label Ditolak
+          .stat-value= procurements.filter(p => p.status === 'rejected').length
+    
+    .row.mt-4
+      .col-12
+        .card
+          .card-header
+            h5
+              i.bi.bi-file-earmark-check
+              |  Draf Pengadaan untuk Review
+          
+          .card-body
+            if procurements.length > 0
+              .table-responsive
+                table.table.table-hover
+                  thead
+                    tr
+                      th Kode
+                      th Kepala Lab
+                      th Status
+                      th Items
+                      th Tanggal
+                      th Aksi
+                  tbody
+                    each procurement in procurements
+                      tr
+                        td
+                          strong= procurement.procurement_code
+                        td= procurement.nama_lengkap
+                        td
+                          span.badge(
+                            class=procurement.status === 'submitted' ? 'bg-warning text-dark' : procurement.status === 'reviewed' ? 'bg-info' : procurement.status === 'approved' ? 'bg-success' : procurement.status === 'finalized' ? 'bg-primary' : 'bg-danger'
+                          )
+                            = procurement.status.replace(/_/g, ' ').toUpperCase()
+                        td
+                          span.badge.bg-secondary= procurement.item_count
+                        td= new Date(procurement.created_at).toLocaleDateString('id-ID')
+                        td
+                          a.btn.btn-sm.btn-outline-primary(href=`/ketua-prodi/procurements/${procurement.id}`)
+                            i.bi.bi-eye
+                            |  Review
+            else
+              .alert.alert-info
+                i.bi.bi-info-circle
+                |  Tidak ada draf pengadaan untuk direview.

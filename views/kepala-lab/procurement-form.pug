@@ -1,0 +1,237 @@
+extends ../layouts/main-layout
+
+block content
+  .container-fluid  
+    .row.justify-content-center
+      .col-md-12 
+        .card
+          .card-header
+            h5
+              i.bi.bi-plus-circle
+              |  #{isEdit ? 'Edit' : 'Buat'} Draf Pengadaan #{isEdit ? procurement.procurement_code : 'Baru'}
+          
+          .card-body
+            if error
+              .alert.alert-danger= error
+            
+            form(action=isEdit ? `/kepala-lab/procurements/${procurement.id}/edit` : "/kepala-lab/procurements/create" method="POST" id="procForm")
+              .mb-4
+                label.form-label Tahun Pengadaan
+                input.form-control(
+                  type="number"
+                  name="year"
+                  value=isEdit ? procurement.year : new Date().getFullYear()
+                  required
+                  min="2020"
+                )
+              
+              hr
+              
+              h6.mt-4 Tambah Item Pengadaan
+              
+              .row.mb-3
+                .col-md-2
+                  label.form-label Item Name
+                  input.form-control.item-name(
+                    type="text"
+                    placeholder="Nama barang"
+                  )
+                
+                .col-md-2
+                  label.form-label Tipe
+                  select.form-select.item-type
+                    option(value="inventory") Inventory
+                    option(value="bhp") BHP
+                
+                .col-md-1
+                  label.form-label Qty
+                  input.form-control.item-qty(
+                    type="number"
+                    placeholder="0"
+                    min="1"
+                  )
+                
+                .col-md-2
+                  label.form-label Harga (Rp)
+                  input.form-control.item-price(
+                    type="number"
+                    placeholder="0"
+                    min="0"
+                  )
+                
+                .col-md-3
+                  label.form-label Link Pembelian
+                  input.form-control.item-link(
+                    type="url"
+                    placeholder="https://..."
+                  )
+                
+                .col-md-2
+                  label.form-label
+                  button.btn.btn-success.w-100(type="button" onclick="addItem()")
+                    i.bi.bi-plus-circle
+                    |  Tambah
+              
+              hr
+              
+              h6.mt-4 Daftar Item
+              
+              #itemsContainer
+                if items && items.length > 0
+                  - items.forEach((item, idx) => {
+                    .card.mb-2(id=`item-${idx}`)
+                      .card-body
+                        .row.gy-2
+                          .col-md-2
+                            label.form-label Item Name
+                            input.form-control.form-control-sm.item-edit-name(type="text" value=item.item_name)
+                          .col-md-2
+                            label.form-label Tipe
+                            select.form-select.form-select-sm.item-edit-type
+                              option(value="inventory" selected=item.item_type === 'inventory') Inventory
+                              option(value="bhp" selected=item.item_type === 'bhp') BHP
+                          .col-md-1
+                            label.form-label Qty
+                            input.form-control.form-control-sm.item-edit-qty(type="number" value=item.quantity)
+                          .col-md-2
+                            label.form-label Harga (Rp)
+                            input.form-control.form-control-sm.item-edit-price(type="number" value=item.unit_price)
+                          .col-md-3
+                            label.form-label Link
+                            input.form-control.form-control-sm.item-edit-link(type="url" value=item.purchase_link || '')
+                          .col-md-2
+                            label.form-label Aksi
+                            button.btn.btn-sm.btn-danger.w-100(type="button" onclick=`removeItem(${idx})`)
+                              i.bi.bi-trash
+                              | Hapus
+                      input(type="hidden" name=`item_name_${idx}` class=`item-name-hidden-${idx}` value=item.item_name)
+                      input(type="hidden" name=`item_type_${idx}` class=`item-type-hidden-${idx}` value=item.item_type)
+                      input(type="hidden" name=`quantity_${idx}` class=`item-qty-hidden-${idx}` value=item.quantity)
+                      input(type="hidden" name=`unit_price_${idx}` class=`item-price-hidden-${idx}` value=item.unit_price)
+                      input(type="hidden" name=`purchase_link_${idx}` class=`item-link-hidden-${idx}` value=item.purchase_link || '')
+                  - })
+                else
+                  .alert.alert-info
+                    |Belum ada item. Tambahkan item di atas.
+              
+              hr
+              
+              .mt-4
+                a.btn.btn-secondary(href="/kepala-lab/procurements")
+                  i.bi.bi-arrow-left
+                  |  Batal
+                button.btn.btn-primary(type="submit")
+                  i.bi.bi-save
+                  |  #{isEdit ? 'Simpan Perubahan' : 'Buat Draf Pengadaan'}
+    
+    script.
+      let itemCount = #{items && items.length ? items.length : 0};
+      
+      function addItem() {
+        const name = document.querySelector('.item-name').value;
+        const type = document.querySelector('.item-type').value;
+        const qty = document.querySelector('.item-qty').value;
+        const price = document.querySelector('.item-price').value;
+        const link = document.querySelector('.item-link').value;
+        
+        if (!name || !qty || !price || !link) {
+          alert('Isi semua field item termasuk link pembelian');
+          return;
+        }
+        
+        const container = document.getElementById('itemsContainer');
+        if (container.querySelector('.alert')) {
+          container.innerHTML = '';
+        }
+        
+        const html = `
+          <div class="card mb-2" id="item-${itemCount}">
+            <div class="card-body">
+              <div class="row gy-2">
+                <div class="col-md-2">
+                  <label class="form-label">Item Name</label>
+                  <input type="text" class="form-control form-control-sm item-edit-name" value="${name}">
+                </div>
+                <div class="col-md-2">
+                  <label class="form-label">Tipe</label>
+                  <select class="form-select form-select-sm item-edit-type">
+                    <option value="inventory" ${type === 'inventory' ? 'selected' : ''}>Inventory</option>
+                    <option value="bhp" ${type === 'bhp' ? 'selected' : ''}>BHP</option>
+                  </select>
+                </div>
+                <div class="col-md-1">
+                  <label class="form-label">Qty</label>
+                  <input type="number" class="form-control form-control-sm item-edit-qty" value="${qty}">
+                </div>
+                <div class="col-md-2">
+                  <label class="form-label">Harga (Rp)</label>
+                  <input type="number" class="form-control form-control-sm item-edit-price" value="${price}">
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label">Link</label>
+                  <input type="url" class="form-control form-control-sm item-edit-link" value="${link}">
+                </div>
+                <div class="col-md-2">
+                  <label class="form-label">Aksi</label>
+                  <button type="button" class="btn btn-sm btn-danger w-100" onclick="removeItem(${itemCount})">
+                    <i class="bi bi-trash"></i>
+                    Hapus
+                  </button>
+                </div>
+              </div>
+            </div>
+            <input type="hidden" name="item_name_${itemCount}" class="item-name-hidden-${itemCount}" value="${name}">
+            <input type="hidden" name="item_type_${itemCount}" class="item-type-hidden-${itemCount}" value="${type}">
+            <input type="hidden" name="quantity_${itemCount}" class="item-qty-hidden-${itemCount}" value="${qty}">
+            <input type="hidden" name="unit_price_${itemCount}" class="item-price-hidden-${itemCount}" value="${price}">
+            <input type="hidden" name="purchase_link_${itemCount}" class="item-link-hidden-${itemCount}" value="${link}">
+          </div>
+        `;
+        
+        container.innerHTML += html;
+        itemCount++;
+        
+        // Clear inputs
+        document.querySelector('.item-name').value = '';
+        document.querySelector('.item-qty').value = '';
+        document.querySelector('.item-price').value = '';
+        document.querySelector('.item-link').value = '';
+      }
+      
+      function removeItem(id) {
+        document.getElementById(`item-${id}`).remove();
+        const container = document.getElementById('itemsContainer');
+        if (container.children.length === 0) {
+          container.innerHTML = '<div class="alert alert-info">Belum ada item. Tambahkan item di atas.</div>';
+        }
+      }
+      
+      function syncEditableFields() {
+        // Sync all editable fields with hidden inputs
+        document.querySelectorAll('[id^="item-"]').forEach(itemDiv => {
+          const match = itemDiv.id.match(/^item-(\d+)$/);
+          if (match) {
+            const idx = match[1];
+            const nameInput = itemDiv.querySelector('.item-edit-name');
+            const typeSelect = itemDiv.querySelector('.item-edit-type');
+            const qtyInput = itemDiv.querySelector('.item-edit-qty');
+            const priceInput = itemDiv.querySelector('.item-edit-price');
+            const linkInput = itemDiv.querySelector('.item-edit-link');
+            
+            if (nameInput) document.querySelector(`.item-name-hidden-${idx}`).value = nameInput.value;
+            if (typeSelect) document.querySelector(`.item-type-hidden-${idx}`).value = typeSelect.value;
+            if (qtyInput) document.querySelector(`.item-qty-hidden-${idx}`).value = qtyInput.value;
+            if (priceInput) document.querySelector(`.item-price-hidden-${idx}`).value = priceInput.value;
+            if (linkInput) document.querySelector(`.item-link-hidden-${idx}`).value = linkInput.value;
+          }
+        });
+      }
+      
+      document.getElementById('procForm').addEventListener('submit', function(e) {
+        syncEditableFields();
+        const container = document.getElementById('itemsContainer');
+        if (container.children.length === 0 || container.querySelector('.alert')) {
+          e.preventDefault();
+          alert('Tambahkan minimal 1 item');
+        }
+      });

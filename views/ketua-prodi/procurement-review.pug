@@ -1,0 +1,266 @@
+extends ../layouts/main-layout
+
+block content
+  style.
+    .review-status-cell {
+      min-width: 170px;
+    }
+
+    .review-status-select {
+      min-width: 155px;
+      border-width: 2px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .review-status-select.status-pending {
+      border-color: #ffc107;
+      background-color: #fff8df;
+      color: #664d03;
+    }
+
+    .review-status-select.status-approved {
+      border-color: #198754;
+      background-color: #e9f8ef;
+      color: #0f5132;
+    }
+
+    .review-status-select.status-rejected {
+      border-color: #dc3545;
+      background-color: #fdecef;
+      color: #842029;
+    }
+
+  .container-fluid
+    .row
+      .col-md-8
+        .card
+          .card-header
+            h5
+              i.bi.bi-file-earmark-check
+              |  Review Draf Pengadaan
+              strong= procurement.procurement_code
+          
+          .card-body
+            if message
+              .alert.alert-success
+                i.bi.bi-check-circle
+                span  #{message}
+
+            if error
+              .alert.alert-danger
+                i.bi.bi-exclamation-triangle
+                span  #{error}
+
+            .row.mb-4
+              .col-md-6
+                p
+                  strong Dibuat oleh:
+                  br
+                  = procurement.nama_lengkap
+              .col-md-6
+                p
+                  strong Status:
+                  br
+                  span.badge(
+                    class=procurement.status === 'submitted' ? 'bg-warning text-dark' : procurement.status === 'reviewed' ? 'bg-info' : procurement.status === 'approved' ? 'bg-success' : procurement.status === 'finalized' ? 'bg-primary' : 'bg-danger'
+                  )
+                    = procurement.status.replace(/_/g, ' ').toUpperCase()
+            
+            hr
+            
+            h6.mt-4 Item untuk di-review
+
+            form(action=`/ketua-prodi/procurements/${procurement.id}/review-items` method="POST" id="reviewForm")
+              .table-responsive
+                table.table.table-sm
+                  thead
+                    tr
+                      th Item
+                      th Tipe
+                      th Qty
+                      th Harga Satuan
+                      th Total
+                      th Link Pembelian
+                      th.review-status-cell Status
+                  tbody
+                    each item in items
+                      tr
+                        td
+                          strong= item.item_name
+                        td
+                          small.badge.bg-light.text-dark= item.item_type
+                        td= item.quantity
+                        td= item.unit_price
+                        td
+                          strong= (item.quantity * item.unit_price).toLocaleString('id-ID')
+                        td
+                          if item.purchase_link
+                            a.btn.btn-sm.btn-outline-primary(href=item.purchase_link target="_blank" rel="noopener noreferrer")
+                              i.bi.bi-link-45deg
+                              |  Lihat
+                          else
+                            small.text-muted -
+                        td.review-status-cell
+                          if canReview
+                            input(type="hidden" name="items[]" value=item.id)
+                            select.form-select.form-select-sm.item-status.review-status-select(
+                              name="status[]"
+                              class=`status-${item.status}`
+                              data-item-id=item.id
+                            )
+                              option(value="pending" selected=item.status === 'pending') Pending
+                              option(value="approved" selected=item.status === 'approved') Disetujui
+                              option(value="rejected" selected=item.status === 'rejected') Ditolak
+                          else
+                            span.badge(
+                              class=item.status === 'pending' ? 'bg-warning text-dark' : item.status === 'approved' ? 'bg-success' : 'bg-danger'
+                            )
+                              = item.status.toUpperCase()
+
+              hr
+
+              .mt-4
+                if canReview
+                  button.btn.btn-info.btn-sm(type="submit")
+                    i.bi.bi-save
+                    |  Simpan Status Barang
+
+              if canReview || canFinalize
+                button.btn.btn-success.btn-sm.ms-2(
+                  type="submit"
+                  formaction=`/ketua-prodi/procurements/${procurement.id}/finalize-review`
+                  onclick="return confirm('Finalisasi draf pengadaan ini? Setelah finalisasi, draf tidak dapat diubah lagi.')"
+                )
+                  i.bi.bi-check-circle
+                  |  Finalisasi Draf
+
+              if procurement.status === 'finalized'
+                .alert.alert-success.mt-3.mb-0
+                  i.bi.bi-lock-fill
+                  |  Draf sudah difinalisasi dan tidak dapat diubah lagi.
+      
+      .col-md-4
+        .card
+          .card-header
+            h5 Ringkasan
+          
+          .card-body
+            p
+              strong Total Items:
+              br
+              = items.length
+            
+            p
+              strong Total Biaya:
+              br
+              - let total = items.reduce((sum, item) => sum + (item.quantity * item.unit_price), 0)
+              = total.toLocaleString('id-ID', {style: 'currency', currency: 'IDR'})
+            
+            p
+              strong Items Approved:
+              br
+              - let approved = items.filter(i => i.status === 'approved').length
+              = approved + ' / ' + items.length
+            
+            p
+              strong Items Rejected:
+              br
+              - let rejected = items.filter(i => i.status === 'rejected').length
+              = rejected + ' / ' + items.length
+            
+            a.btn.btn-secondary.w-100.mt-2(href="/ketua-prodi/procurements")
+              i.bi.bi-arrow-left
+              |  Kembali
+    
+    script.
+      function setStatusSelectClass(select) {
+        select.classList.remove('status-pending', 'status-approved', 'status-rejected');
+        select.classList.add(`status-${select.value}`);
+      }
+
+      document.querySelectorAll('.item-status').forEach(select => {
+        setStatusSelectClass(select);
+        select.addEventListener('change', () => setStatusSelectClass(select));
+      });
+
+      function getReviewPayload() {
+        const selects = Array.from(document.querySelectorAll('.item-status'));
+        return {
+          items: selects.map(select => select.dataset.itemId),
+          status: selects.map(select => select.value)
+        };
+      }
+
+      function saveReview(procId) {
+        const payload = getReviewPayload();
+
+        if (payload.items.length === 0) {
+          alert('Tidak ada barang yang bisa disimpan.');
+          return;
+        }
+        
+        fetch(`/ketua-prodi/procurements/${procId}/review-items`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload)
+        })
+        .then(r => r.json())
+        .then(data => {
+          if (data.success) {
+            alert(data.message);
+            location.reload();
+          } else {
+            alert(data.message);
+          }
+        })
+        .catch(() => {
+          alert('Gagal menyimpan status barang. Coba ulangi beberapa saat lagi.');
+        });
+      }
+
+      function finalizeProcurement(procId) {
+        if (!confirm('Finalisasi draf pengadaan ini? Setelah finalisasi, draf tidak dapat diubah lagi.')) return;
+
+        const payload = getReviewPayload();
+        const finalize = () => fetch(`/ketua-prodi/procurements/${procId}/finalize`, {method: 'POST'});
+
+        const request = payload.items.length > 0
+          ? (() => {
+              if (payload.status.includes('pending')) {
+                alert('Semua barang harus dipilih Disetujui atau Ditolak sebelum finalisasi.');
+                return null;
+              }
+
+              return fetch(`/ketua-prodi/procurements/${procId}/review-items`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+              })
+              .then(r => r.json())
+              .then(reviewData => {
+                if (!reviewData.success) {
+                  alert(reviewData.message);
+                  return null;
+                }
+
+                return finalize();
+              });
+            })()
+          : finalize();
+
+        if (!request) return;
+
+        request
+        .then(response => response ? response.json() : null)
+        .then(data => {
+          if (!data) return;
+          alert(data.message);
+          if (data.success) {
+            location.reload();
+          }
+        })
+        .catch(() => {
+          alert('Gagal melakukan finalisasi. Coba ulangi beberapa saat lagi.');
+        });
+      }

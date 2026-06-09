@@ -1,0 +1,52 @@
+extends ../layouts/main-layout
+
+block content
+  .container-fluid
+    .row
+      .col-md-4
+        .stat-card
+          .stat-icon.text-danger
+            i.bi.bi-exclamation-circle
+          .stat-label Stok BHP Kritis
+          .stat-value= stats.bhpLow
+      
+      .col-md-4
+        .stat-card
+          .stat-icon.text-info
+            i.bi.bi-wrench
+          .stat-label Maintenance Hari Ini
+          .stat-value= stats.maintenance
+      
+      .col-md-4
+        .stat-card
+          .stat-icon.text-success
+            i.bi.bi-check-circle
+          .stat-label Total Inventaris
+          .stat-value= stats.inventory
+    
+    .row.mt-4
+      .col-md-6
+        .card
+          .card-header
+            h5
+              i.bi.bi-bag
+              |  Manajemen Stok BHP
+          
+          .card-body
+            p Kelola stok Barang Habis Pakai (BHP) di laboratorium.
+            a.btn.btn-primary(href="/staf-lab/bhp")
+              i.bi.bi-bag
+              |  Kelola Stok BHP
+      
+      .col-md-6
+        .card
+          .card-header
+            h5
+              i.bi.bi-tools
+              |  Log Maintenance
+          
+          .card-body
+            p Catat pemeliharaan dan kondisi barang inventaris.
+            a.btn.btn-primary(href="/staf-lab/maintenance")
+              i.bi.bi-tools
+              |  Lihat Maintenance Log

@@ -1,0 +1,53 @@
+doctype html
+html(lang="en")
+  head
+    meta(charset="UTF-8")
+    meta(name="viewport" content="width=device-width, initial-scale=1.0")
+    title= title || 'SIM-Lab'
+    link(rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css")
+    link(rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css")
+    style.
+      body { background-color: #f8f9fa; }
+      .navbar-brand { font-weight: bold; }
+  body
+    nav.navbar.navbar-expand-lg.navbar-dark.bg-dark.mb-4
+      .container
+        a.navbar-brand(href="/") 
+          i.bi-house-door-fill.me-2
+          | SIM-Lab
+        button.navbar-toggler(type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav")
+          span.navbar-toggler-icon
+        #navbarNav.collapse.navbar-collapse
+          if user
+            ul.navbar-nav.me-auto
+              if user.role === 'staf_admin'
+                li.nav-item: a.nav-link(href="/staf-admin/dashboard") Dashboard
+                li.nav-item: a.nav-link(href="/staf-admin/procurements") Pengadaan
+                li.nav-item: a.nav-link(href="/staf-admin/inventory") Inventaris
+              else if user.role === 'kepala_lab'
+                li.nav-item: a.nav-link(href="/kepala-lab/dashboard") Dashboard
+              else if user.role === 'ketua_prodi'
+                li.nav-item: a.nav-link(href="/ketua-prodi/dashboard") Dashboard
+
+          ul.navbar-nav.ms-auto
+            if user
+              li.nav-item
+                span.nav-link.text-light Halo, #{user.nama_lengkap} (#{user.role.replace('_', ' ').toUpperCase()})
+              li.nav-item
+                a.nav-link(href="/logout") 
+                  i.bi-box-arrow-right.me-1
+                  | Logout
+    
+    .container
+      if message || (typeof msg !== 'undefined' && msg)
+        .alert.alert-success.alert-dismissible.fade.show(role="alert")
+          = message || msg
+          button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close")
+      if error
+        .alert.alert-danger.alert-dismissible.fade.show(role="alert")
+          = error
+          button.btn-close(type="button" data-bs-dismiss="alert" aria-label="Close")
+      
+      block content
+    
+    script(src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js")

@@ -1,0 +1,301 @@
+extends ../layouts/main-layout
+
+block content
+  style.
+    .receipt-summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(140px, 1fr));
+      gap: 12px;
+    }
+
+    .receipt-summary-item {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 12px;
+      min-height: 74px;
+    }
+
+    .receipt-summary-label {
+      color: #6c757d;
+      font-size: 0.82rem;
+      margin-bottom: 4px;
+    }
+
+    .receipt-summary-value {
+      font-weight: 700;
+      color: #2c3e50;
+    }
+
+    .receipt-table {
+      table-layout: fixed;
+      min-width: 980px;
+    }
+
+    .receipt-table th,
+    .receipt-table td {
+      white-space: normal;
+    }
+
+    .receipt-code {
+      display: inline-block;
+      max-width: 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    .receipt-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .receipt-actions .btn {
+      margin: 0 !important;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 768px) {
+      .receipt-summary {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .receipt-code {
+        max-width: 120px;
+      }
+    }
+
+  .container-fluid
+    .row
+      .col-12
+        .card
+          .card-header
+            h5 Ringkasan
+          .card-body
+            - const completedItems = items.filter(item => item.is_fully_received).length
+            .receipt-summary
+              .receipt-summary-item
+                .receipt-summary-label Kode Pengadaan
+                .receipt-summary-value= procurement.procurement_code
+              .receipt-summary-item
+                .receipt-summary-label Tahun Anggaran
+                .receipt-summary-value= procurement.year
+              .receipt-summary-item
+                .receipt-summary-label Total Item
+                .receipt-summary-value= items.length
+              .receipt-summary-item
+                .receipt-summary-label Status Penerimaan
+                span.badge(class=completedItems === items.length ? 'bg-success' : 'bg-warning text-dark')
+                  = completedItems === items.length ? 'LENGKAP' : 'DALAM PROSES'
+
+      .col-12
+        .card
+          .card-header
+            .d-flex.justify-content-between.align-items-center
+              h5.mb-0
+                i.bi.bi-clipboard-check
+                |  Detail Penerimaan Aset
+              a.btn.btn-secondary.btn-sm(href="/staf-admin/procurements")
+                i.bi.bi-arrow-left
+                |  Kembali
+
+          .card-body
+            h6.mt-4 Item Disetujui
+            .table-responsive
+              table.table.table-hover.align-middle
+                thead
+                  tr
+                    th Nama Barang
+                    th Pesanan
+                    th Diterima
+                    th Status
+                    th Aksi
+                tbody
+                  each item in items
+                    tr
+                      td
+                        strong= item.item_name
+                      td= item.quantity
+                      td= `${item.received_total} / ${item.quantity}`
+                      td
+                        if item.is_fully_received
+                          span.badge.bg-success Lengkap
+                        else
+                          span.badge.bg-warning.text-dark Parsial
+                      td
+                        if !item.is_fully_received
+                          button.btn.btn-sm.btn-outline-primary(onclick=`openReceiptModal(${JSON.stringify(item)})`)
+                            i.bi.bi-plus-circle
+                            |  Input Barang
+                        else
+                          button.btn.btn-sm.btn-light(disabled) Selesai
+
+            if receipts && receipts.length > 0
+              hr
+              h6.mt-4 Riwayat Penerimaan
+              .table-responsive
+                table.table.table-sm.table-hover.align-middle.receipt-table
+                  thead
+                    tr
+                      th(style="width: 110px") Tanggal
+                      th(style="width: 210px") Barang
+                      th(style="width: 80px") Jumlah
+                      th(style="width: 150px") Ruangan
+                      th(style="width: 170px") Label
+                      th(style="width: 260px") QR / Barcode
+                      th(style="width: 160px") Petugas
+                  tbody
+                    each receipt in receipts
+                      tr
+                        td= new Date(receipt.received_date).toLocaleDateString('id-ID')
+                        td
+                          strong= receipt.item_name
+                        td= receipt.received_quantity
+                        td= receipt.room_name || '-'
+                        td
+                          if receipt.label_code
+                            code.text-primary.receipt-code(title=receipt.label_code)= receipt.label_code
+                          else
+                            span.text-muted -
+                        td
+                          - const qrValue = receipt.qr_code || receipt.item_code || receipt.label_code
+                          .receipt-actions
+                            if qrValue
+                              if /^https?:\/\//.test(qrValue)
+                                a.btn.btn-sm.btn-outline-primary(href=qrValue target="_blank" rel="noopener noreferrer")
+                                  i.bi.bi-qr-code
+                                  |  Buka QR
+                              else
+                                code.text-primary.receipt-code(title=qrValue)= qrValue
+                                button.btn.btn-sm.btn-outline-secondary(type="button" onclick=`copyQrCode(${JSON.stringify(qrValue)})` title="Salin QR / Barcode")
+                                  i.bi.bi-clipboard
+                            if receipt.qr_photo_url
+                              a.btn.btn-sm.btn-outline-info(href=receipt.qr_photo_url target="_blank" rel="noopener noreferrer")
+                                i.bi.bi-image
+                                |  Foto
+                            if !qrValue && !receipt.qr_photo_url
+                              span.text-muted -
+                        td= receipt.received_by_name || '-'
+
+  // Modal Receipt
+  .modal.fade#receiptModal(tabindex="-1")
+    .modal-dialog
+      .modal-content
+        .modal-header
+          h5.modal-title Input Penerimaan Barang
+          button.btn-close(type="button" data-bs-dismiss="modal")
+        .modal-body
+          form#receiptForm
+            input#modalItemId(type="hidden")
+            .mb-3
+              label.form-label Nama Barang
+              input#modalItemName.form-control(type="text" readonly)
+            .mb-3
+              label.form-label Jumlah yang Datang
+              input#modalQty.form-control(type="number" required min="1")
+              small.text-muted#modalQtyHint
+            .mb-3
+              label.form-label Tanggal Penerimaan
+              input#modalReceivedDate.form-control(type="date" required)
+            .mb-3
+              label.form-label Lokasi Ruangan
+              select#modalRoomId.form-select(required)
+                each room in rooms
+                  option(value=room.id)= room.room_name
+            .mb-3
+              label.form-label Nomor Label
+              input#modalLabel.form-control(type="text" placeholder="Misal: LAB-COMP-001")
+            .mb-3
+              label.form-label Data QR / Barcode
+              input#modalQrCode.form-control(type="text" readonly)
+              small.form-text.text-muted Otomatis dari nomor label. Jika label kosong, sistem memakai kode inventaris saat barang disimpan.
+            .mb-3
+              label.form-label URL Foto QR / Barcode / Aset
+              input#modalPhotoUrl.form-control(type="text" placeholder="https://...")
+            .mb-3
+              label.form-label Catatan
+              textarea#modalNotes.form-control(rows="2")
+        .modal-footer
+          button.btn.btn-secondary(data-bs-dismiss="modal") Batal
+          button.btn.btn-primary(type="button" onclick="submitReceipt()") Simpan Penerimaan
+
+  script.
+    const receiptModal = new bootstrap.Modal(document.getElementById('receiptModal'));
+    
+    function openReceiptModal(item) {
+        document.getElementById('modalItemId').value = item.id;
+        document.getElementById('modalItemName').value = item.item_name;
+        document.getElementById('modalQtyHint').innerText = `Maksimal sisa: ${item.quantity - item.received_total}`;
+        document.getElementById('modalQty').max = item.quantity - item.received_total;
+        document.getElementById('modalQty').value = '';
+        document.getElementById('modalReceivedDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('modalLabel').value = item.label_code || '';
+        document.getElementById('modalQrCode').value = item.label_code || item.qr_code || 'Otomatis saat disimpan';
+        document.getElementById('modalPhotoUrl').value = item.photo_url || '';
+        document.getElementById('modalNotes').value = '';
+        receiptModal.show();
+    }
+
+    document.getElementById('modalLabel').addEventListener('input', event => {
+        document.getElementById('modalQrCode').value = event.target.value || 'Otomatis saat disimpan';
+    });
+
+    function copyQrCode(value) {
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(value).then(() => alert('Data QR / Barcode berhasil disalin.'));
+            return;
+        }
+
+        const input = document.createElement('input');
+        input.value = value;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+        alert('Data QR / Barcode berhasil disalin.');
+    }
+
+    function submitReceipt() {
+        const procId = '#{procurement.id}';
+        const itemId = document.getElementById('modalItemId').value;
+        const receivedQty = document.getElementById('modalQty').value;
+        const receivedDate = document.getElementById('modalReceivedDate').value;
+
+        if (!receivedQty || Number(receivedQty) <= 0) {
+            alert('Jumlah yang datang wajib lebih dari 0.');
+            return;
+        }
+
+        if (!receivedDate) {
+            alert('Tanggal penerimaan wajib diisi.');
+            return;
+        }
+
+        const payload = {
+            received_quantity: receivedQty,
+            received_date: receivedDate,
+            room_id: document.getElementById('modalRoomId').value,
+            label_code: document.getElementById('modalLabel').value,
+            photo_url: document.getElementById('modalPhotoUrl').value,
+            notes: document.getElementById('modalNotes').value
+        };
+
+        fetch(`/staf-admin/procurements/${procId}/items/${itemId}/receipt`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                window.location.reload();
+            } else {
+                alert(data.message);
+            }
+        })
+        .catch(() => {
+            alert('Gagal menyimpan penerimaan barang. Coba ulangi beberapa saat lagi.');
+        });
+    }

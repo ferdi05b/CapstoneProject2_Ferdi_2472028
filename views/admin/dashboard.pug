@@ -1,0 +1,70 @@
+extends ../layouts/main-layout
+
+block content
+  .container-fluid
+    .row
+      .col-md-3
+        .stat-card
+          .stat-icon.text-info
+            i.bi.bi-people
+          .stat-label Total Users
+          .stat-value= stats.users
+      
+      .col-md-3
+        .stat-card
+          .stat-icon.text-success
+            i.bi.bi-door-closed
+          .stat-label Total Ruangan
+          .stat-value= stats.rooms
+      
+      .col-md-3
+        .stat-card
+          .stat-icon.text-warning
+            i.bi.bi-boxes
+          .stat-label Total Aset
+          .stat-value= stats.items
+      
+      .col-md-3
+        .stat-card
+          .stat-icon.text-primary
+            i.bi.bi-clipboard-check
+          .stat-label Draf Pengadaan
+          .stat-value= stats.procurements
+    
+    .row.mt-4
+      .col-md-6
+        .card
+          .card-header
+            h5
+              i.bi.bi-gear
+              |  Manajemen Sistem
+          .card-body
+            .list-group
+              a.list-group-item.list-group-item-action(href="/admin/users")
+                i.bi.bi-people
+                |  Kelola Data Users
+                i.bi.bi-chevron-right.float-end
+              a.list-group-item.list-group-item-action(href="/admin/rooms")
+                i.bi.bi-door-closed
+                |  Kelola Data Ruangan
+                i.bi.bi-chevron-right.float-end
+      
+      .col-md-6
+        .card
+          .card-header
+            h5
+              i.bi.bi-info-circle
+              |  Informasi Sistem
+          .card-body
+            p
+              strong Aplikasi:
+              br
+              | Sistem Informasi Manajemen Laboratorium (SIM-Lab)
+            p
+              strong Versi:
+              br
+              | 1.0.0
+            p
+              strong Tahun Akademik:
+              br
+              = currentYear

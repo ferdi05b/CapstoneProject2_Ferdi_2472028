@@ -1,0 +1,124 @@
+extends ../layouts/main-layout
+
+block content
+  .container-fluid
+    .row
+      .col-md-4
+        .stat-card
+          .stat-icon.text-primary
+            i.bi.bi-clipboard-check
+          .stat-label Total Draf
+          .stat-value= procurements.length
+      
+      .col-md-4
+        .stat-card
+          .stat-icon.text-success
+            i.bi.bi-check-circle
+          .stat-label Status Disetujui
+          .stat-value= procurements.filter(p => p.status === 'approved' || p.status === 'finalized').length
+      
+      .col-md-4
+        .stat-card
+          .stat-icon.text-warning
+            i.bi.bi-hourglass-split
+          .stat-label Pending Review
+          .stat-value= procurements.filter(p => p.status === 'submitted' || p.status === 'reviewed').length
+
+    // Filter Inventaris per Ruangan
+    .row.mt-4
+      .col-12
+        .card
+          .card-header
+            .d-flex.justify-content-between.align-items-center
+              h5.mb-0
+                i.bi.bi-boxes.me-2
+                |  Filter Barang per Ruangan
+          .card-body
+            form(method="GET", action="/kepala-lab/dashboard")
+              .row.align-items-end
+                .col-md-4
+                  label.form-label(for="room_id") Ruangan
+                  select.form-select(name="room_id", id="room_id")
+                    option(value="", selected=!selectedRoomId) Semua Ruangan
+                    if rooms && rooms.length > 0
+                      each room in rooms
+                        option(value=room.id selected=(selectedRoomId && room.id === selectedRoomId)) #{room.room_name}
+                .col-md-3
+                  button.btn.btn-primary.w-100(type="submit") Terapkan
+                .col-md-3
+                  a.btn.btn-outline-secondary.w-100(href="/kepala-lab/dashboard") Reset
+
+            hr.mt-3
+
+            if inventoryItems && inventoryItems.length > 0
+              .table-responsive
+                table.table.table-hover
+                  thead
+                    tr
+                      th Item
+                      th Kategori
+                      th Ruangan
+                      th Kuantitas
+                      th Harga Satuan
+                  tbody
+                    each item in inventoryItems
+                      tr
+                        td
+                          strong= item.item_name
+                          if item.item_code
+                            br
+                            small.text-muted= item.item_code
+                        td= item.category || '-'
+                        td= item.room || '-'
+                        td= item.quantity
+                        td= item.unit_price
+
+            else
+              .alert.alert-info
+                i.bi.bi-info-circle.me-2
+                |  Tidak ada barang inventaris aktif untuk ruangan yang dipilih.
+
+    // Draf Pengadaan Terbaru
+    .row.mt-4
+      .col-12
+        .card
+          .card-header.d-flex.justify-content-between.align-items-center
+            h5
+              i.bi.bi-list-check
+              |  Draf Pengadaan Terbaru
+            a.btn.btn-primary.btn-sm(href="/kepala-lab/procurements/create")
+              i.bi.bi-plus-circle
+              |  Buat Draf Baru
+          
+          .card-body
+            if procurements.length > 0
+              .table-responsive
+                table.table.table-hover
+                  thead
+                    tr
+                      th Kode Pengadaan
+                      th Tahun
+                      th Status
+                      th Tanggal Dibuat
+                      th Aksi
+                  tbody
+                    each procurement in procurements.slice(0, 5)
+                      tr
+                        td
+                          strong= procurement.procurement_code
+                        td= procurement.year
+                        td
+                          span.badge(
+                            class=procurement.status === 'draft' ? 'bg-secondary' : procurement.status === 'locked' ? 'bg-warning text-dark' : procurement.status === 'approved' ? 'bg-success' : procurement.status === 'finalized' ? 'bg-info' : 'bg-danger'
+                          )
+                            = procurement.status.replace(/_/g, ' ').toUpperCase()
+                        td= new Date(procurement.created_at).toLocaleDateString('id-ID')
+                        td
+                          a.btn.btn-sm.btn-outline-primary(href=`/kepala-lab/procurements/${procurement.id}`)
+                            i.bi.bi-eye
+                            |  Lihat
+            else
+              .alert.alert-info
+                i.bi.bi-info-circle
+                |  Belum ada draf pengadaan. Buat draf baru untuk memulai.
+

@@ -1,0 +1,56 @@
+extends ../layouts/main-layout
+
+block content
+  .container-fluid
+    .row.justify-content-center
+      .col-md-8
+        .card
+          .card-header
+            h5
+              i.bi.bi-door-closed
+              |  #{room ? 'Edit Ruangan' : 'Tambah Ruangan Baru'}
+          
+          .card-body
+            if error
+              .alert.alert-danger
+                i.bi.bi-exclamation-triangle
+                |  #{error}
+            
+            form(action=room ? `/admin/rooms/${room.id}/edit` : '/admin/rooms/add' method="POST" novalidate)
+              .mb-3
+                label.form-label Kode Ruangan
+                input.form-control(
+                  type="text"
+                  name="room_code"
+                  value=room ? room.room_code : ''
+                  required
+                  placeholder="Contoh: LAB-01"
+                  pattern="[A-Z0-9\\-]{3,20}"
+                )
+                small.form-text.text-muted Contoh: LAB-01, LAB-02
+              
+              .mb-3
+                label.form-label Nama Ruangan
+                input.form-control(
+                  type="text"
+                  name="room_name"
+                  value=room ? room.room_name : ''
+                  required
+                  placeholder="Contoh: Lab Komputer"
+                )
+              
+              .mb-3
+                label.form-label Deskripsi
+                textarea.form-control(
+                  name="description"
+                  rows="4"
+                  placeholder="Deskripsi ruangan..."
+                )= room ? room.description : ''
+              
+              .mt-4
+                a.btn.btn-secondary(href="/admin/rooms")
+                  i.bi.bi-arrow-left
+                  |  Batal
+                button.btn.btn-primary(type="submit")
+                  i.bi.bi-save
+                  |  #{room ? 'Perbarui' : 'Tambah'} Ruangan

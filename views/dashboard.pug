@@ -1,0 +1,64 @@
+extends layouts/main
+
+block content
+    .row.mb-4
+        .col-md-12
+            .card.border-0.shadow-sm.bg-white.p-4.rounded-3
+                h2.fw-bold Selamat Datang, #{user.nama_lengkap}!
+                p.text-muted.mb-0 Anda masuk dengan hak akses sebagai: #[span.badge.bg-dark #{user.role}]. Anda dapat melihat atau mengolah data sesuai dengan batasan menu di sebelah kiri.
+
+    
+    .row.g-4.mb-4
+        .col-md-4
+            .card.border-0.shadow-sm.h-100.bg-primary.text-white
+                .card-body.p-4
+                    h6.text-uppercase.opacity-75 Pengadaan Tahun Ini
+                    h2.display-6.fw-bold 3 Draf
+                    p.mb-0.small Monitor siklus draf tahunan
+        .col-md-4
+            .card.border-0.shadow-sm.h-100.bg-success.text-white
+                .card-body.p-4
+                    h6.text-uppercase.opacity-75 Total Inventaris Aktif
+                    h2.display-6.fw-bold 142 Unit
+                    p.mb-0.small Labeling QR aman terdata
+        .col-md-4
+            .card.border-0.shadow-sm.h-100.bg-warning.text-dark
+                .card-body.p-4
+                    h6.text-uppercase.opacity-75 Log Pemeliharaan
+                    h2.display-6.fw-bold 5 Urgen
+                    p.mb-0.small Membutuhkan tindakan staf lab
+
+    // Tabel Monitor Log Status Dokumen Pengadaan dari Database
+    .card.border-0.shadow-sm.rounded-3
+        .card-header.bg-white.py-3.border-bottom
+            h5.card-title.fw-bold.mb-0.text-dark Alur Pelacakan Berkas Pengadaan
+        .card-body.p-0
+            .table-responsive
+                table.table.table-hover.align-middle.mb-0
+                    thead.table-light
+                        tr
+                            <th class="ps-4">ID Berkas</th>
+                            <th>Tahun Akademik</th>
+                            <th>Dibuat Oleh (Kalab)</th>
+                            <th>Status Dokumen</th>
+                            <th class="pe-4">Aksi</th>
+                    tbody
+                        if procurements.length > 0
+                            each item in procurements
+                                tr
+                                    td.ps-4.fw-semibold= item.id
+                                    td= item.tahun_akademik
+                                    td= item.nama_lengkap
+                                    td
+                                        if item.status === 'draft'
+                                            span.badge.bg-secondary.px-2.py-1.rounded Draft Awal
+                                        else if item.status === 'locked'
+                                            span.badge.bg-warning.text-dark.px-2.py-1.rounded Locked (Review Kaprodi)
+                                        else if item.status === 'finalized'
+                                            span.badge.bg-success.px-2.py-1.rounded Finalized (Selesai)
+                                    td.pe-4
+                                        a.btn.btn-sm.btn-light.border.text-primary.fw-semibold(href="#") Lihat Detail
+                        else
+                            tr
+                                td.text-center.py-4(colspan="5")
+                                    p.text-muted.mb-0 Belum ada dokumen draf pengadaan yang terdaftar di database.

@@ -1,0 +1,125 @@
+extends ../layouts/main-layout
+
+block content
+  .container-fluid
+    .row
+      .col-12
+        .card
+          .card-header
+            h5
+              i.bi.bi-boxes
+              |  Manajemen Inventaris
+
+          .card-body
+            if items.length > 0
+              .table-responsive
+                table.table.table-hover.align-middle
+                  thead
+                    tr
+                      th Kode Item
+                      th Nama Barang
+                      th Ruangan
+                      th Jumlah
+                      th No. Label
+                      th QR / Barcode
+                      th Foto
+                      th Kondisi
+                      th Aksi
+                  tbody
+                    each item in items
+                      tr
+                        td.text-muted= item.item_code
+                        td
+                          strong= item.item_name
+                        td
+                          span.badge.bg-light.text-dark= item.room_name
+                        td= item.quantity
+                        td
+                          if item.label_code
+                            code.text-primary= item.label_code
+                          else
+                            span.text-muted.small Belum ada label
+                        td
+                          if item.qr_code
+                            span.badge.bg-success Ada
+                          else
+                            span.text-muted.small Belum ada
+                        td
+                          if item.photo_url
+                            a.btn.btn-sm.btn-outline-primary(href=item.photo_url target="_blank" rel="noopener noreferrer")
+                              i.bi.bi-image
+                              |  Lihat
+                          else
+                            span.text-muted.small Belum ada
+                        td
+                          span.badge(class=(item.item_condition === 'baik' ? 'bg-success' : 'bg-danger'))= item.item_condition.toUpperCase()
+                        td
+                          button.btn.btn-sm.btn-outline-warning(onclick=`showUpdateModal(${JSON.stringify(item)})`)
+                            i.bi.bi-pencil
+                            |  Update
+            else
+              .alert.alert-info
+                i.bi.bi-info-circle
+                |  Belum ada data inventaris.
+
+  // Modal Update Label/QR
+  .modal.fade#updateModal(tabindex="-1")
+    .modal-dialog
+      .modal-content
+        .modal-header
+          h5.modal-title Update Informasi Inventaris
+          button.btn-close(type="button" data-bs-dismiss="modal")
+        .modal-body
+          form#updateForm
+            input#updateItemId(type="hidden")
+            .mb-3
+              label.form-label Nomor Label
+              input#updateLabelCode.form-control(type="text")
+            .mb-3
+              label.form-label Data QR / Barcode
+              input#updateQrCode.form-control(type="text" readonly)
+              small.form-text.text-muted Otomatis dari nomor label. Jika label kosong, sistem memakai kode item.
+            .mb-3
+              label.form-label URL Foto QR / Barcode / Aset
+              input#updatePhotoUrl.form-control(type="text" placeholder="https://...")
+              small.form-text.text-muted Gunakan URL foto yang sudah diunggah atau path file yang dapat diakses aplikasi.
+        .modal-footer
+          button.btn.btn-secondary(data-bs-dismiss="modal") Batal
+          button.btn.btn-primary(type="button" onclick="submitUpdate()") Update Data
+
+  script.
+    const updateModal = new bootstrap.Modal(document.getElementById('updateModal'));
+
+    function showUpdateModal(item) {
+        document.getElementById('updateItemId').value = item.id;
+        document.getElementById('updateLabelCode').value = item.label_code || '';
+        const qrCodeInput = document.getElementById('updateQrCode');
+        qrCodeInput.dataset.itemCode = item.item_code || '';
+        qrCodeInput.value = item.label_code || item.qr_code || item.item_code || '';
+        document.getElementById('updatePhotoUrl').value = item.photo_url || '';
+        updateModal.show();
+    }
+
+    document.getElementById('updateLabelCode').addEventListener('input', event => {
+        const currentItem = document.getElementById('updateQrCode');
+        currentItem.value = event.target.value || currentItem.dataset.itemCode || '';
+    });
+
+    function submitUpdate() {
+        const id = document.getElementById('updateItemId').value;
+        const data = {
+            label_code: document.getElementById('updateLabelCode').value,
+            photo_url: document.getElementById('updatePhotoUrl').value
+        };
+
+        fetch(`/staf-admin/inventory/${id}/update-label`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) window.location.reload();
+            else alert(data.message);
+        });
+    }

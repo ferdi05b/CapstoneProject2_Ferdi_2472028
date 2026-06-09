@@ -1,0 +1,144 @@
+extends ../layouts/main-layout
+
+block content
+  .container-fluid
+    .row
+      .col-md-8
+        .card
+          .card-header
+            h5
+              i.bi.bi-clipboard-check
+              |  Draf Pengadaan
+              strong= procurement.procurement_code
+          
+          .card-body
+            .row.mb-4
+              .col-md-6
+                p
+                  strong Tahun Pengadaan:
+                  br
+                  = procurement.year
+              .col-md-6
+                p
+                  strong Status:
+                  br
+                  span.badge(
+                    class=procurement.status === 'draft' ? 'bg-secondary' : procurement.status === 'locked' ? 'bg-warning text-dark' : procurement.status === 'approved' ? 'bg-success' : procurement.status === 'finalized' ? 'bg-info' : 'bg-danger'
+                  )
+                    = procurement.status.replace(/_/g, ' ').toUpperCase()
+            
+            hr
+            
+            h6.mt-4 Item Pengadaan
+            
+            .table-responsive
+              table.table.table-sm
+                thead
+                  tr
+                    th Item
+                    th Tipe
+                    th Qty
+                    th Harga Satuan
+                    th Total
+                    th Link Pembelian
+                    th Status
+                    th Aksi
+                tbody
+                  each item in items
+                    tr
+                      td
+                        strong= item.item_name
+                      td
+                        small.badge.bg-light.text-dark= item.item_type
+                      td= item.quantity
+                      td= item.unit_price
+                      td
+                        strong= (item.quantity * item.unit_price).toLocaleString('id-ID')
+                      td
+                        if item.purchase_link
+                          a.btn.btn-sm.btn-outline-primary(href=item.purchase_link target="_blank" rel="noopener noreferrer")
+                            i.bi.bi-link-45deg
+                            |  Lihat
+                        else
+                          small.text-muted -
+                      td
+                        span.badge(
+                          class=item.status === 'pending' ? 'bg-warning text-dark' : item.status === 'approved' ? 'bg-success' : 'bg-danger'
+                        )
+                          = item.status.toUpperCase()
+                      td
+                        if isEditable
+                          button.btn.btn-sm.btn-outline-danger(onclick=`deleteItem(${procurement.id}, ${item.id})`)
+                            i.bi.bi-trash
+      
+      .col-md-4
+        .card
+          .card-header
+            h5 Ringkasan
+          
+          .card-body
+            p
+              strong Total Items:
+              br
+              = items.length
+            
+            p
+              strong Total Biaya:
+              br
+              - let total = items.reduce((sum, item) => sum + (item.quantity * item.unit_price), 0)
+              = total.toLocaleString('id-ID', {style: 'currency', currency: 'IDR'})
+            
+            p
+              strong Dibuat Oleh:
+              br
+              = procurement.nama_lengkap
+            
+            p
+              strong Tanggal Dibuat:
+              br
+              = new Date(procurement.created_at).toLocaleDateString('id-ID')
+            
+            if isEditable && procurement.status === 'draft'
+              hr
+              a.btn.btn-primary.w-100(href=`/kepala-lab/procurements/${procurement.id}/edit`)
+                i.bi.bi-pencil
+                |  Edit Draf
+              button.btn.btn-success.w-100.mt-2(onclick=`submitProcurement(${procurement.id})`)
+                i.bi.bi-send
+                |  Kirim untuk Review
+            
+            a.btn.btn-secondary.w-100.mt-2(href="/kepala-lab/procurements")
+              i.bi.bi-arrow-left
+              |  Kembali
+    
+    script.
+      function deleteItem(procId, itemId) {
+        if (confirm('Hapus item ini?')) {
+          fetch(`/kepala-lab/procurements/${procId}/items/${itemId}/delete`, {
+            method: 'POST'
+          })
+          .then(r => r.json())
+          .then(data => {
+            if (data.success) {
+              location.reload();
+            } else {
+              alert(data.message);
+            }
+          });
+        }
+      }
+
+      function submitProcurement(procId) {
+        if (!confirm('Kirim draf ini ke Ketua Program Studi untuk direview? Setelah dikirim, draf tidak dapat diubah.')) return;
+
+        fetch(`/kepala-lab/procurements/${procId}/submit`, {
+          method: 'POST'
+        })
+        .then(r => r.json())
+        .then(data => {
+          alert(data.message);
+          if (data.success) {
+            location.reload();
+          }
+        });
+      }
